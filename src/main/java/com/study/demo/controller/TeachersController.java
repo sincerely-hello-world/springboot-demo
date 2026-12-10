@@ -1,12 +1,7 @@
 package com.study.demo.controller;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.NavigableMap;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentSkipListMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,42 +11,28 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.study.demo.pojo.Result;
+import com.study.demo.pojo.Teacher;
+import com.study.demo.service.TeacherService;
 
 /**
- * 讲师管理控制器。
+ * 讲师管理控制器（Controller 层）：只负责接收 HTTP 请求、做基础参数校验并返回统一响应。
  */
 @RestController
+@RequestMapping("/teachers")
 public class TeachersController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TeachersController.class);
 
-    private static final List<Teacher> INITIAL_TEACHERS = List.of(
-        new Teacher(1L, "张明", "首席架构师", "后端开发"),
-        new Teacher(2L, "李华", "高级讲师", "编程语言"),
-        new Teacher(3L, "王芳", "资深数据库专家", "数据库"),
-        new Teacher(4L, "赵强", "云原生技术专家", "运维部署")
-    );
+    // 依赖注入方式二（现代 Spring 推荐）：final + 构造器注入（面向接口编程）
+    private final TeacherService teacherService;
 
-    private final NavigableMap<Long, Teacher> teachers = new ConcurrentSkipListMap<>();
-    private final AtomicLong idGenerator = new AtomicLong();
-
-    public TeachersController() {
-        resetTeachers();
-    }
-
-    /**
-     * 重置内存讲师数据为初始状态（供构造初始化与测试隔离使用）。
-     */
-    void resetTeachers() {
-        teachers.clear();
-        for (Teacher teacher : INITIAL_TEACHERS) {
-            teachers.put(teacher.id(), teacher);
-        }
-        idGenerator.set(INITIAL_TEACHERS.size());
+    public TeachersController(TeacherService teacherService) {
+        this.teacherService = teacherService;
     }
 
     /**
@@ -60,12 +41,12 @@ public class TeachersController {
      * @param id 可选讲师 ID
      * @return 包含讲师列表或指定讲师的统一响应结果（不存在时返回错误 Result）
      */
-    @GetMapping("/teachers")
+    @GetMapping
     public Result getTeachers(@RequestParam(required = false) Long id) {
         if (id == null) {
-            return Result.success(List.copyOf(teachers.values()));
+            return Result.success(teacherService.listAll());
         }
-        Teacher teacher = teachers.get(id);
+        Teacher teacher = teacherService.getById(id);
         if (teacher == null) {
             return Result.error("讲师不存在，id=" + id);
         }
@@ -78,18 +59,13 @@ public class TeachersController {
      * @param request 新增讲师请求体
      * @return 包含创建成功后的讲师信息或参数校验失败提示的统一响应结果
      */
-    @PostMapping("/teachers")
-    public Result createTeacher(@RequestBody CreateTeacherRequest request) {
-        if (request == null || isBlank(request.name()) || isBlank(request.title()) || isBlank(request.specialty())) {
+    @PostMapping
+    public Result createTeacher(@RequestBody Teacher request) {
+        if (request == null || isBlank(request.getName())
+                || isBlank(request.getTitle()) || isBlank(request.getSpecialty())) {
             return Result.error("讲师姓名、职称和擅长领域不能为空");
         }
-        long id = idGenerator.incrementAndGet();
-        Teacher created = new Teacher(
-                id,
-                request.name().trim(),
-                request.title().trim(),
-                request.specialty().trim());
-        teachers.put(id, created);
+        Teacher created = teacherService.createTeacher(request);
         return Result.success(created);
     }
 
@@ -99,19 +75,15 @@ public class TeachersController {
      * @param teacher 替换后的完整讲师内容（必须包含 id）
      * @return 包含替换后的讲师或参数无效、目标讲师不存在提示的统一响应结果
      */
-    @PutMapping("/teachers")
+    @PutMapping
     public Result replaceTeacher(@RequestBody Teacher teacher) {
-        if (teacher == null || teacher.id() == null
-                || isBlank(teacher.name()) || isBlank(teacher.title()) || isBlank(teacher.specialty())) {
+        if (teacher == null || teacher.getId() == null
+                || isBlank(teacher.getName()) || isBlank(teacher.getTitle()) || isBlank(teacher.getSpecialty())) {
             return Result.error("讲师 ID、姓名、职称和擅长领域不能为空");
         }
-        Teacher updated = new Teacher(
-                teacher.id(),
-                teacher.name().trim(),
-                teacher.title().trim(),
-                teacher.specialty().trim());
-        if (teachers.replace(teacher.id(), updated) == null) {
-            return Result.error("讲师不存在，id=" + teacher.id());
+        Teacher updated = teacherService.updateTeacher(teacher);
+        if (updated == null) {
+            return Result.error("讲师不存在，id=" + teacher.getId());
         }
         return Result.success(updated);
     }
@@ -119,11 +91,11 @@ public class TeachersController {
     /**
      * 按查询参数删除单名讲师（id），或按查询参数列表批量删除讲师（ids）。
      *
-     * @param id 单名讲师的 ID
+     * @param id  单名讲师的 ID
      * @param ids 批量删除的讲师 ID 列表
      * @return 包含实际删除的讲师对象或列表，或参数无效、未找到匹配讲师提示的统一响应结果
      */
-    @DeleteMapping("/teachers")
+    @DeleteMapping
     public Result deleteTeacher(
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) List<Long> ids) {
@@ -131,19 +103,13 @@ public class TeachersController {
             return Result.error("id 和 ids 参数不能同时传入");
         }
         if (id != null) {
-            Teacher removed = teachers.remove(id);
+            Teacher removed = teacherService.deleteTeacher(id);
             return removed == null ? Result.error("讲师不存在，id=" + id) : Result.success(removed);
         }
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             return Result.error("请提供有效的讲师 id 或 ids 参数");
         }
-        List<Teacher> removedTeachers = new ArrayList<>();
-        for (Long targetId : new LinkedHashSet<>(ids)) {
-            Teacher removed = teachers.remove(targetId);
-            if (removed != null) {
-                removedTeachers.add(removed);
-            }
-        }
+        List<Teacher> removedTeachers = teacherService.deleteTeachers(ids);
         return removedTeachers.isEmpty() ? Result.error("未找到匹配的讲师") : Result.success(removedTeachers);
     }
 
@@ -153,9 +119,9 @@ public class TeachersController {
      * @param id 讲师 ID
      * @return 包含被删除讲师信息或讲师不存在提示的统一响应结果
      */
-    @DeleteMapping("/teachers/{id}")
+    @DeleteMapping("/{id}")
     public Result deleteTeacherByPath(@PathVariable("id") Long id) {
-        Teacher removed = teachers.remove(id);
+        Teacher removed = teacherService.deleteTeacher(id);
         if (removed == null) {
             LOGGER.info("删除讲师失败，未找到 ID 为 {} 的讲师", id);
             return Result.error("讲师不存在，id=" + id);
@@ -166,17 +132,5 @@ public class TeachersController {
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
-    }
-
-    /**
-     * 讲师信息模型。
-     */
-    public record Teacher(Long id, String name, String title, String specialty) {
-    }
-
-    /**
-     * 新增讲师请求体模型。
-     */
-    public record CreateTeacherRequest(String name, String title, String specialty) {
     }
 }

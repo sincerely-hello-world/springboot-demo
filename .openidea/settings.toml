@@ -1,8 +1,8 @@
-[java]
-jdk = "D:/mise/tools/java/25.0.2"
-
-[languages.java]
-jdtlsJdk = "D:/mise/tools/java/25.0.2"
-
-[languages.java.maven]
-delegateBuild = true
+#[java]
+#jdk = "D:/mise/tools/java/25.0.2"
+#
+#[languages.java]
+#jdtlsJdk = "D:/mise/tools/java/25.0.2"
+#
+#[languages.java.maven]
+#delegateBuild = true
