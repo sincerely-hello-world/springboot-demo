@@ -1,0 +1,762 @@
+openapi: 3.1.0
+info:
+  title: Spring Boot 课程与讲师管理 CURD 教学接口
+  description: 基于 Controller -> Service -> Dao 三层架构实现的课程与讲师增删改查接口（OpenAPI 3.1 规范）。
+  version: 1.2.0
+servers:
+  - url: http://localhost:60080
+    description: 本地开发环境 (server.port=60080)
+
+tags:
+  - name: 课程管理
+    description: /courses 课程增删改查与热门课程查询接口
+  - name: 讲师管理
+    description: /teachers 讲师增删改查接口
+
+paths:
+  /courses:
+    get:
+      tags:
+        - 课程管理
+      summary: 查询全部课程或按 ID 查询单门课程
+      description: 不传 id 参数时返回全部课程列表（array）；传入 id 时返回指定课程对象（object），不存在返回 code=0 且 data=null。
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: 可选课程 ID（不传则查询全部课程）
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: 统一响应 Result（code=1 成功，code=0 失败）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseOrListResult'
+              examples:
+                listSuccess:
+                  summary: 查询全部课程成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      - id: 1
+                        name: Spring Boot 入门与实战
+                        category: 后端开发
+                        hot: true
+                        teacherId: 1
+                        difficulty: 入门
+                      - id: 2
+                        name: Java 核心技术进阶
+                        category: 编程语言
+                        hot: true
+                        teacherId: 2
+                        difficulty: 进阶
+                getByIdSuccess:
+                  summary: 按 ID 查询单门课程成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: Spring Boot 入门与实战
+                      category: 后端开发
+                      hot: true
+                      teacherId: 1
+                      difficulty: 入门
+                notFound:
+                  summary: 按 ID 查询不存在
+                  value:
+                    code: 0
+                    msg: 课程不存在，id=999
+                    data: null
+
+    post:
+      tags:
+        - 课程管理
+      summary: 新增课程
+      description: 新增课程并自动生成自增 ID；teacherId 与 difficulty 为可选字段（difficulty 默认为 "入门"）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCourseInput'
+            example:
+              name: Redis 缓存实战
+              category: 数据库
+              hot: true
+              teacherId: 3
+              difficulty: 进阶
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为新建的课程对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResult'
+              examples:
+                createSuccess:
+                  summary: 新增成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 6
+                      name: Redis 缓存实战
+                      category: 数据库
+                      hot: true
+                      teacherId: 3
+                      difficulty: 进阶
+                invalidParam:
+                  summary: 名称或分类为空
+                  value:
+                    code: 0
+                    msg: 课程名称和分类不能为空
+                    data: null
+
+    put:
+      tags:
+        - 课程管理
+      summary: 整体替换修改课程
+      description: 可通过查询参数 id 或请求体中的 id 指定目标课程；若两者同时传入则必须一致。
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: 可选课程 ID（也可直接放在请求体 JSON 中）
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Course'
+            example:
+              id: 1
+              name: Spring Boot 深度实践
+              category: 后端架构
+              hot: false
+              teacherId: 2
+              difficulty: 高级
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为修改后的课程对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResult'
+              examples:
+                updateSuccess:
+                  summary: 修改成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: Spring Boot 深度实践
+                      category: 后端架构
+                      hot: false
+                      teacherId: 2
+                      difficulty: 高级
+                notFound:
+                  summary: 目标课程不存在
+                  value:
+                    code: 0
+                    msg: 课程不存在，id=999
+                    data: null
+
+    delete:
+      tags:
+        - 课程管理
+      summary: 根据 ID 删除课程
+      description: 移除指定 ID 的课程记录并返回被删除的课程对象。
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: 要删除的课程 ID
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为被删除的课程对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResult'
+              examples:
+                deleteSuccess:
+                  summary: 删除成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: Spring Boot 入门与实战
+                      category: 后端开发
+                      hot: true
+                      teacherId: 1
+                      difficulty: 入门
+                notFound:
+                  summary: 目标课程不存在
+                  value:
+                    code: 0
+                    msg: 课程不存在，id=999
+                    data: null
+        '400':
+          description: 缺少必填查询参数 id
+
+  /courses/hot:
+    get:
+      tags:
+        - 课程管理
+      summary: 查询热门课程列表
+      description: 在 Service 层筛选出 hot 为 true 的课程列表。
+      responses:
+        '200':
+          description: 统一响应 Result（data 为热门课程数组）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseListResult'
+              example:
+                code: 1
+                msg: success
+                data:
+                  - id: 1
+                    name: Spring Boot 入门与实战
+                    category: 后端开发
+                    hot: true
+                    teacherId: 1
+                    difficulty: 入门
+                  - id: 4
+                    name: Docker 与云原生部署
+                    category: 运维部署
+                    hot: true
+                    teacherId: 4
+                    difficulty: 高级
+
+  /teachers:
+    get:
+      tags:
+        - 讲师管理
+      summary: 查询全部讲师或按 ID 查询单名讲师
+      description: 不传 id 参数时返回全部讲师列表（array）；传入 id 时返回指定讲师对象（object），不存在返回 code=0 且 data=null。
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: 可选讲师 ID（不传则查询全部讲师）
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: 统一响应 Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOrListResult'
+              examples:
+                listSuccess:
+                  summary: 查询全部讲师成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      - id: 1
+                        name: 张明
+                        title: 首席架构师
+                        specialty: 后端开发
+                      - id: 2
+                        name: 李华
+                        title: 高级讲师
+                        specialty: 编程语言
+                getByIdSuccess:
+                  summary: 按 ID 查询单名讲师成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: 张明
+                      title: 首席架构师
+                      specialty: 后端开发
+                notFound:
+                  summary: 按 ID 查询不存在
+                  value:
+                    code: 0
+                    msg: 讲师不存在，id=999
+                    data: null
+
+    post:
+      tags:
+        - 讲师管理
+      summary: 新增讲师
+      description: 新增讲师并由 Dao 层自动生成 ID。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTeacherInput'
+            example:
+              name: 陈晨
+              title: 算法讲师
+              specialty: 计算机基础
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为新建的讲师对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResult'
+              examples:
+                createSuccess:
+                  summary: 新增成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 5
+                      name: 陈晨
+                      title: 算法讲师
+                      specialty: 计算机基础
+                invalidParam:
+                  summary: 必填字段为空
+                  value:
+                    code: 0
+                    msg: 讲师姓名、职称和擅长领域不能为空
+                    data: null
+
+    put:
+      tags:
+        - 讲师管理
+      summary: 整体替换修改讲师信息
+      description: 请求体中必须包含讲师 id、name、title 和 specialty。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Teacher'
+            example:
+              id: 1
+              name: 张明
+              title: 资深架构总监
+              specialty: 微服务架构
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为修改后的讲师对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResult'
+              examples:
+                updateSuccess:
+                  summary: 修改成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: 张明
+                      title: 资深架构总监
+                      specialty: 微服务架构
+                notFound:
+                  summary: 目标讲师不存在
+                  value:
+                    code: 0
+                    msg: 讲师不存在，id=999
+                    data: null
+
+    delete:
+      tags:
+        - 讲师管理
+      summary: 按 ID 删除或按 IDs 批量删除讲师
+      description: 支持传入单条 ?id=1（返回单对象）或批量 ?ids=1,3（返回对象数组），id 与 ids 不能同时传入。
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: 单个讲师 ID
+          schema:
+            type: integer
+            format: int64
+        - name: ids
+          in: query
+          required: false
+          description: 批量删除的讲师 ID 列表
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        '200':
+          description: 统一响应 Result（单删返回讲师对象，批删返回讲师数组，失败返回 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOrListResult'
+              examples:
+                deleteSingleSuccess:
+                  summary: 单条删除成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: 张明
+                      title: 首席架构师
+                      specialty: 后端开发
+                deleteBatchSuccess:
+                  summary: 批量删除成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      - id: 1
+                        name: 张明
+                        title: 首席架构师
+                        specialty: 后端开发
+                      - id: 3
+                        name: 王芳
+                        title: 数据库专家
+                        specialty: 数据库
+                notFound:
+                  summary: 目标讲师不存在
+                  value:
+                    code: 0
+                    msg: 讲师不存在，id=999
+                    data: null
+
+  /teachers/{id}:
+    delete:
+      tags:
+        - 讲师管理
+      summary: 按路径参数 ID 删除单名讲师
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 讲师 ID
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: 统一响应 Result（成功时 data 为被删除的讲师对象，失败时为 null）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherResult'
+              examples:
+                deleteSuccess:
+                  summary: 删除成功
+                  value:
+                    code: 1
+                    msg: success
+                    data:
+                      id: 1
+                      name: 张明
+                      title: 首席架构师
+                      specialty: 后端开发
+                notFound:
+                  summary: 目标讲师不存在
+                  value:
+                    code: 0
+                    msg: 讲师不存在，id=999
+                    data: null
+
+components:
+  schemas:
+    Course:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - hot
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 课程 ID
+          example: 1
+        name:
+          type: string
+          description: 课程名称
+          example: Spring Boot 入门与实战
+        category:
+          type: string
+          description: 课程分类
+          example: 后端开发
+        hot:
+          type: boolean
+          description: 是否为热门课程
+          example: true
+        teacherId:
+          type: [integer, "null"]
+          format: int64
+          description: 讲师 ID（关联讲师表中的 id，可选）
+          example: 1
+        difficulty:
+          type: [string, "null"]
+          description: 课程难度（如 入门、进阶、高级，可选，默认 入门）
+          example: 入门
+
+    CreateCourseInput:
+      type: object
+      required:
+        - name
+        - category
+      properties:
+        name:
+          type: string
+          description: 课程名称（必填，非空白）
+          example: Redis 缓存实战
+        category:
+          type: string
+          description: 课程分类（必填，非空白）
+          example: 数据库
+        hot:
+          type: boolean
+          description: 是否为热门课程（默认 false）
+          example: true
+        teacherId:
+          type: [integer, "null"]
+          format: int64
+          description: 讲师 ID（可选）
+          example: 3
+        difficulty:
+          type: [string, "null"]
+          description: 课程难度（可选，未传默认 入门）
+          example: 进阶
+
+    Teacher:
+      type: object
+      required:
+        - id
+        - name
+        - title
+        - specialty
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 讲师 ID
+          example: 1
+        name:
+          type: string
+          description: 讲师姓名
+          example: 张明
+        title:
+          type: string
+          description: 职称
+          example: 首席架构师
+        specialty:
+          type: string
+          description: 专长领域
+          example: 后端开发
+
+    CreateTeacherInput:
+      type: object
+      required:
+        - name
+        - title
+        - specialty
+      properties:
+        name:
+          type: string
+          description: 讲师姓名（必填，非空白）
+          example: 陈晨
+        title:
+          type: string
+          description: 职称（必填，非空白）
+          example: 算法讲师
+        specialty:
+          type: string
+          description: 专长领域（必填，非空白）
+          example: 计算机基础
+
+    CourseResult:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+          description: 响应状态码（1 成功，0 失败）
+          example: 1
+        msg:
+          type: string
+          description: 提示信息
+          example: success
+        data:
+          type: [object, "null"]  # 关键：类型可以是 object 或 null
+          description: 课程数据（成功时为课程对象，失败时为 null）
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: 课程 ID
+            name:
+              type: string
+              description: 课程名称
+            category:
+              type: string
+              description: 课程分类
+            hot:
+              type: boolean
+              description: 是否为热门课程
+            teacherId:
+              type: [integer, "null"]
+              format: int64
+              description: 讲师 ID（可选）
+            difficulty:
+              type: [string, "null"]
+              description: 课程难度（可选）
+
+    CourseListResult:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+          description: 响应状态码（1 成功，0 失败）
+          example: 1
+        msg:
+          type: string
+          description: 提示信息
+          example: success
+        data:
+          type: [array, "null"]  # 列表接口：类型可以是 array 或 null
+          description: 课程列表数据（成功时为课程数组，失败时为 null）
+          items:
+            $ref: '#/components/schemas/Course'
+
+    CourseOrListResult:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+          description: 响应状态码（1 成功，0 失败）
+          example: 1
+        msg:
+          type: string
+          description: 提示信息
+          example: success
+        data:
+          type: [object, array, "null"]  # 全查为 array，按 ID 单查为 object，不存在为 null
+          description: 响应数据（查询全部为课程数组，按 ID 查询为单门课程对象，未找到为 null）
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: 课程 ID
+            name:
+              type: string
+              description: 课程名称
+            category:
+              type: string
+              description: 课程分类
+            hot:
+              type: boolean
+              description: 是否为热门课程
+            teacherId:
+              type: [integer, "null"]
+              format: int64
+              description: 讲师 ID（可选）
+            difficulty:
+              type: [string, "null"]
+              description: 课程难度（可选）
+          items:
+            $ref: '#/components/schemas/Course'
+
+    TeacherResult:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+          description: 响应状态码（1 成功，0 失败）
+          example: 1
+        msg:
+          type: string
+          description: 提示信息
+          example: success
+        data:
+          type: [object, "null"]  # 关键：类型可以是 object 或 null
+          description: 讲师数据（成功时为讲师对象，失败时为 null）
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: 讲师 ID
+            name:
+              type: string
+              description: 讲师姓名
+            title:
+              type: string
+              description: 职称
+            specialty:
+              type: string
+              description: 专长领域
+
+    TeacherOrListResult:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+          description: 响应状态码（1 成功，0 失败）
+          example: 1
+        msg:
+          type: string
+          description: 提示信息
+          example: success
+        data:
+          type: [object, array, "null"]  # 单条为 object，列表/批删为 array，失败为 null
+          description: 响应数据（单条操作为讲师对象，列表/批量操作为讲师数组，失败时为 null）
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: 讲师 ID
+            name:
+              type: string
+              description: 讲师姓名
+            title:
+              type: string
+              description: 职称
+            specialty:
+              type: string
+              description: 专长领域
+          items:
+            $ref: '#/components/schemas/Teacher'
