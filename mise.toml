@@ -1,2 +1,38 @@
 [tools]
 java = "25"
+
+ 
+# 仅在 Linux 下由 mise 安装和管理 MySQL 9.7.4.1 LTS；
+# Windows 下 mise install 会自动跳过, 改用scoop install
+mysql = { version = "9.7.4.1", os = ["linux"] }
+
+
+
+ 
+
+[tasks.db-setup ]
+description = "安装本地开发环境所需的 MySQL"
+# Linux / macOS 执行
+run = "mise install mysql"
+# Windows 专属执行命令（已安装时 scoop 会自动提示并跳过）
+run_windows = "scoop install mysql"
+
+
+[tasks.db-start]
+description = "启动 MySQL 服务"
+run = "mysqld --console"
+run_windows = "powershell.exe -NoProfile -File ./mysql-service.ps1 Start"
+
+[tasks.db-stop]
+description = "停止 MySQL 服务"
+run = "mysqladmin -u root shutdown"
+run_windows = "powershell.exe -NoProfile -File ./mysql-service.ps1 Stop"
+
+[tasks.db-status]
+description = "查看 MySQL 状态"
+run = "mysqladmin -u root ping"
+run_windows = "powershell -NoProfile -Command \"Get-Service MySQL97\""
+
+[tasks.db-connect]
+description = "连接 MySQL 数据库"
+run = "mysql -u root"

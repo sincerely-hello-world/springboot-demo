@@ -29,12 +29,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.study.demo.dao.impl.CourseDaoImpl;
 import com.study.demo.dao.impl.CourseDaoMockImpl;
 import com.study.demo.service.impl.CourseServiceImpl;
 
 @WebMvcTest(CoursesController.class)
-@Import({CourseServiceImpl.class, CourseDaoMockImpl.class, CourseDaoImpl.class})
+@Import({CourseServiceImpl.class, CourseDaoMockImpl.class})
 class CoursesControllerTests {
 
     private static final List<String> INITIAL_CSV_LINES = List.of(

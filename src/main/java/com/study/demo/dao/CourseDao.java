@@ -15,7 +15,7 @@ public interface CourseDao {
     // 查：根据 ID 查询单门课程（不存在返回 null）
     Course findById(Long id);
 
-    // 增：新增课程（写入 CSV 并返回带自增 ID 的课程）
+    // 增：新增课程（保存数据并返回带自增 ID 的课程）
     Course insert(Course course);
 
     // 改：根据 ID 更新课程（更新成功返回 true，目标不存在返回 false）

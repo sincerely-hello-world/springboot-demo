@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import com.study.demo.dao.CourseDao;
@@ -17,10 +16,9 @@ import com.study.demo.pojo.Course;
 /**
  * 课程假数据访问实现类（Dao 层）：使用读写 courses.csv 模拟数据库 CURD 操作。
  *
- * <p>当同一接口 CourseDao 有多个实现类（CourseDaoMockImpl、CourseDaoImpl）时，
- * 使用 @Primary 指定优先注入当前假数据实现；后续切换真实数据库时，只需将 @Primary 移至 CourseDaoImpl 即可。
+ * <p>目前 @Primary 已切换到基于 MySQL + MyBatis 的 {@link CourseDaoImpl}；
+ * 本类保留作为 CSV 假数据模拟参考（如需切回 CSV 演示，只需将 @Primary 移回本类或配合 @Qualifier 指定）。
  */
-@Primary // 多 Bean 优先级注解：当前阶段优先注入这个 CSV 假数据实现，避免单 Bean 注入冲突报错
 @Repository // 控制反转（IoC）：使用 Dao 层专用注解，将数据访问实现类交给 Spring 容器创建和管理
 public class CourseDaoMockImpl implements CourseDao {
 

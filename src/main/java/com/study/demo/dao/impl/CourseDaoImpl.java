@@ -2,44 +2,65 @@ package com.study.demo.dao.impl;
 
 import java.util.List;
 
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import com.study.demo.dao.CourseDao;
+import com.study.demo.mapper.CourseMapper;
 import com.study.demo.pojo.Course;
 
 /**
- * 课程真实数据库访问实现类（Dao 层）：预留给后续接入 SQLite / MySQL 等真实数据库使用。
+ * 课程 MySQL 数据库访问实现类（Dao 层）：基于 MyBatis {@link CourseMapper} 完成 course 表的增删改查。
  *
- * <p>当前阶段默认由带有 @Primary 的 {@link CourseDaoMockImpl} 提供 CSV 假数据实现；
- * 后续接入真实数据库并实现本类方法后，可将 @Primary 移到本类（或配合 @Qualifier("courseDaoImpl")）完成无感切换。
+ * <p>通过 @Primary 声明为当前主选的 {@link CourseDao} Bean，使得 Service 与 Controller 层无需任何修改即可从 CSV 切换到 MySQL。
  */
-@Repository // 控制反转（IoC）：同样注册到 Spring 容器，用于演示多实现类共存与后续真实数据库扩展
+@Primary // 多 Bean 优先级注解：优先注入真实的 MySQL 数据库实现，避免与 CourseDaoMockImpl 冲突
+@Repository // 控制反转（IoC）：注册为 Dao 层 Bean
 public class CourseDaoImpl implements CourseDao {
 
-    private static final String NOT_IMPLEMENTED_MSG = "真实数据库（SQLite / MySQL）实现待接入";
+    private final CourseMapper courseMapper;
+
+    public CourseDaoImpl(CourseMapper courseMapper) {
+        this.courseMapper = courseMapper;
+    }
 
     @Override
     public List<Course> list() {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED_MSG);
+        return courseMapper.selectAll();
     }
 
     @Override
     public Course findById(Long id) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED_MSG);
+        if (id == null) {
+            return null;
+        }
+        return courseMapper.selectById(id);
     }
 
     @Override
     public Course insert(Course course) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED_MSG);
+        courseMapper.insert(course);
+        return course;
     }
 
     @Override
     public boolean update(Course course) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED_MSG);
+        if (course == null || course.getId() == null) {
+            return false;
+        }
+        return courseMapper.update(course) > 0;
     }
 
     @Override
     public Course deleteById(Long id) {
-        throw new UnsupportedOperationException(NOT_IMPLEMENTED_MSG);
+        if (id == null) {
+            return null;
+        }
+        Course existing = courseMapper.selectById(id);
+        if (existing == null) {
+            return null;
+        }
+        courseMapper.deleteById(id);
+        return existing;
     }
 }
