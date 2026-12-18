@@ -1,3 +1,4 @@
+### Maven ###
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -31,3 +32,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### OpenIDEA ###
+# Per-user IDE state & local workspace settings
+.openidea/.gitignore
+.openidea/shelf/
+.openidea/changelists.json
+.openidea/data-sources.toml
+.openidea/settings.toml
